@@ -2,6 +2,7 @@ import { Layout } from "@/components/layout";
 import {
   useListTransactions,
   useDeleteTransaction,
+  useListCategories,
   getListTransactionsQueryKey,
   getGetRecentTransactionsQueryKey,
   getGetMonthlySummaryQueryKey,
@@ -10,7 +11,7 @@ import {
 } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { ArrowDownIcon, ArrowUpIcon, Plus, Trash2, Edit2, Receipt } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, Plus, Trash2, Edit2, Receipt, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
@@ -22,6 +23,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,6 +56,7 @@ interface TransactionRow {
 export default function Transactions() {
   const [month, setMonth] = useState("");
   const [typeFilter, setTypeFilter] = useState<"" | "income" | "expense">("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<TransactionRow | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -55,9 +64,11 @@ export default function Transactions() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
+  const { data: categories } = useListCategories();
   const { data: transactionsData, isLoading } = useListTransactions({
     month: month || undefined,
     type: typeFilter || undefined,
+    categoryId: categoryFilter ? parseInt(categoryFilter) : undefined,
   });
 
   const deleteTransaction = useDeleteTransaction();
@@ -98,6 +109,14 @@ export default function Transactions() {
     setModalOpen(true);
   };
 
+  const hasFilters = !!month || !!typeFilter || !!categoryFilter;
+
+  const clearFilters = () => {
+    setMonth("");
+    setTypeFilter("");
+    setCategoryFilter("");
+  };
+
   return (
     <Layout>
       <div className="space-y-6">
@@ -112,14 +131,15 @@ export default function Transactions() {
           </Button>
         </div>
 
+        {/* Filters Row */}
         <div className="flex flex-wrap items-center gap-3">
           <Input
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
             className="w-auto"
-            placeholder="Filter by month"
           />
+
           <div className="flex rounded-md border overflow-hidden text-sm">
             {(["", "expense", "income"] as const).map((t) => (
               <button
@@ -135,6 +155,36 @@ export default function Transactions() {
               </button>
             ))}
           </div>
+
+          <Select
+            value={categoryFilter || "all"}
+            onValueChange={(v) => setCategoryFilter(v === "all" ? "" : v)}
+          >
+            <SelectTrigger className="w-auto min-w-[160px] h-9 text-sm">
+              <SelectValue placeholder="All categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All categories</SelectItem>
+              {categories?.map((cat) => (
+                <SelectItem key={cat.id} value={String(cat.id)}>
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full inline-block shrink-0"
+                      style={{ backgroundColor: cat.color }}
+                    />
+                    {cat.name}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1.5 text-muted-foreground h-9">
+              <X className="h-3.5 w-3.5" />
+              Clear filters
+            </Button>
+          )}
         </div>
 
         <Card>
@@ -255,14 +305,21 @@ export default function Transactions() {
                 </div>
                 <h3 className="text-lg font-semibold">No transactions found</h3>
                 <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                  {month || typeFilter
+                  {hasFilters
                     ? "No transactions match your current filters."
                     : "Add your first transaction to get started."}
                 </p>
-                <Button onClick={openAdd} className="mt-6 gap-2">
-                  <Plus className="h-4 w-4" />
-                  Add Transaction
-                </Button>
+                {hasFilters ? (
+                  <Button variant="outline" onClick={clearFilters} className="mt-6 gap-2">
+                    <X className="h-4 w-4" />
+                    Clear filters
+                  </Button>
+                ) : (
+                  <Button onClick={openAdd} className="mt-6 gap-2">
+                    <Plus className="h-4 w-4" />
+                    Add Transaction
+                  </Button>
+                )}
               </div>
             )}
           </CardContent>

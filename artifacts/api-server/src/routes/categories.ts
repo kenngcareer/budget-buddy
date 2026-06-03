@@ -8,7 +8,7 @@ const router = Router();
 router.get("/categories", async (req, res) => {
   try {
     const categories = await db.select().from(categoriesTable).orderBy(categoriesTable.name);
-    res.json(
+    return res.json(
       categories.map((c) => ({
         id: c.id,
         name: c.name,
@@ -19,7 +19,7 @@ router.get("/categories", async (req, res) => {
       }))
     );
   } catch (err) {
-    res.status(500).json({ error: "Failed to fetch categories" });
+    return res.status(500).json({ error: "Failed to fetch categories" });
   }
 });
 
@@ -38,7 +38,7 @@ router.post("/categories", async (req, res) => {
         monthlyLimit: monthlyLimit != null ? String(monthlyLimit) : null,
       })
       .returning();
-    res.status(201).json({
+    return res.status(201).json({
       id: created.id,
       name: created.name,
       color: created.color,
@@ -47,7 +47,7 @@ router.post("/categories", async (req, res) => {
       createdAt: created.createdAt.toISOString(),
     });
   } catch (err) {
-    res.status(500).json({ error: "Failed to create category" });
+    return res.status(500).json({ error: "Failed to create category" });
   }
 });
 
@@ -56,7 +56,7 @@ router.get("/categories/:id", async (req, res) => {
     const id = parseInt(req.params.id, 10);
     const [cat] = await db.select().from(categoriesTable).where(eq(categoriesTable.id, id));
     if (!cat) return res.status(404).json({ error: "Category not found" });
-    res.json({
+    return res.json({
       id: cat.id,
       name: cat.name,
       color: cat.color,
@@ -65,7 +65,7 @@ router.get("/categories/:id", async (req, res) => {
       createdAt: cat.createdAt.toISOString(),
     });
   } catch (err) {
-    res.status(500).json({ error: "Failed to fetch category" });
+    return res.status(500).json({ error: "Failed to fetch category" });
   }
 });
 
@@ -85,7 +85,7 @@ router.patch("/categories/:id", async (req, res) => {
       .where(eq(categoriesTable.id, id))
       .returning();
     if (!updated) return res.status(404).json({ error: "Category not found" });
-    res.json({
+    return res.json({
       id: updated.id,
       name: updated.name,
       color: updated.color,
@@ -94,7 +94,7 @@ router.patch("/categories/:id", async (req, res) => {
       createdAt: updated.createdAt.toISOString(),
     });
   } catch (err) {
-    res.status(500).json({ error: "Failed to update category" });
+    return res.status(500).json({ error: "Failed to update category" });
   }
 });
 
@@ -102,9 +102,9 @@ router.delete("/categories/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     await db.delete(categoriesTable).where(eq(categoriesTable.id, id));
-    res.status(204).send();
+    return res.status(204).send();
   } catch (err) {
-    res.status(500).json({ error: "Failed to delete category" });
+    return res.status(500).json({ error: "Failed to delete category" });
   }
 });
 

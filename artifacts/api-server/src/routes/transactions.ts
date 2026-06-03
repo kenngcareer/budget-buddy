@@ -64,14 +64,14 @@ router.get("/transactions", async (req, res) => {
         .where(where),
     ]);
 
-    res.json({
+    return res.json({
       items: rows.map(formatTx),
       total: countResult[0]?.count ?? 0,
       limit,
       offset,
     });
   } catch (err) {
-    res.status(500).json({ error: "Failed to fetch transactions" });
+    return res.status(500).json({ error: "Failed to fetch transactions" });
   }
 });
 
@@ -100,9 +100,9 @@ router.post("/transactions", async (req, res) => {
       categoryColor = cat?.color ?? null;
     }
 
-    res.status(201).json(formatTx({ ...created, categoryName, categoryColor }));
+    return res.status(201).json(formatTx({ ...created, categoryName, categoryColor }));
   } catch (err) {
-    res.status(500).json({ error: "Failed to create transaction" });
+    return res.status(500).json({ error: "Failed to create transaction" });
   }
 });
 
@@ -126,9 +126,9 @@ router.get("/transactions/:id", async (req, res) => {
       .where(eq(transactionsTable.id, id));
 
     if (!row) return res.status(404).json({ error: "Transaction not found" });
-    res.json(formatTx(row));
+    return res.json(formatTx(row));
   } catch (err) {
-    res.status(500).json({ error: "Failed to fetch transaction" });
+    return res.status(500).json({ error: "Failed to fetch transaction" });
   }
 });
 
@@ -158,9 +158,9 @@ router.patch("/transactions/:id", async (req, res) => {
       categoryColor = cat?.color ?? null;
     }
 
-    res.json(formatTx({ ...updated, categoryName, categoryColor }));
+    return res.json(formatTx({ ...updated, categoryName, categoryColor }));
   } catch (err) {
-    res.status(500).json({ error: "Failed to update transaction" });
+    return res.status(500).json({ error: "Failed to update transaction" });
   }
 });
 
@@ -168,9 +168,9 @@ router.delete("/transactions/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     await db.delete(transactionsTable).where(eq(transactionsTable.id, id));
-    res.status(204).send();
+    return res.status(204).send();
   } catch (err) {
-    res.status(500).json({ error: "Failed to delete transaction" });
+    return res.status(500).json({ error: "Failed to delete transaction" });
   }
 });
 
